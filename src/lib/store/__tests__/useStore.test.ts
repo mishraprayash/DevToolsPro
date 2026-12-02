@@ -68,4 +68,15 @@ describe('useAppStore secret-safe persistence', () => {
     const migrated = JSON.parse(localStorage.getItem('devtools-storage')!);
     expect(migrated.state).not.toHaveProperty('history');
   });
+
+  it('clearAllHistory wipes all in-memory history across tools', async () => {
+    const { useAppStore } = await import('../useStore');
+
+    useAppStore.getState().addHistoryItem('json', '{"secret":1}', '{}');
+    useAppStore.getState().addHistoryItem('curl-converter', 'curl -H "Auth: x"', 'fetch()');
+    expect(Object.keys(useAppStore.getState().history)).toHaveLength(2);
+
+    useAppStore.getState().clearAllHistory();
+    expect(useAppStore.getState().history).toEqual({});
+  });
 });

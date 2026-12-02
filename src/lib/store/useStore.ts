@@ -28,6 +28,7 @@ interface AppState {
   history: Record<string, HistoryItem[]>;
   addHistoryItem: (toolId: string, input: string, output: string, metadata?: Record<string, unknown>) => void;
   clearHistory: (toolId: string) => void;
+  clearAllHistory: () => void;
 }
 
 function canUseDOM(): boolean {
@@ -109,6 +110,9 @@ export const useAppStore = create<AppState>()(
             [toolId]: []
           }
         }));
+      },
+      clearAllHistory: () => {
+        set({ history: {} });
       }
     }),
     {

@@ -7,6 +7,7 @@ import { CommandPalette } from '@/components/layout/CommandPalette';
 import { FeedbackModal } from '@/components/layout/FeedbackModal';
 import { ShortcutsModal } from '@/components/layout/ShortcutsModal';
 import { ServiceWorkerRegister } from '@/components/layout/ServiceWorkerRegister';
+import { InactivityGuard } from '@/components/layout/InactivityGuard';
 import { Toaster } from '@/components/ui/Toast';
 import { ThemeSync } from "@/components/layout/ThemeSync";
 import { tools } from '@/tools/registry';
@@ -66,6 +67,7 @@ export default function RootLayout({
         <ShortcutsModal />
         <FeedbackModal />
         <Toaster />
+        <InactivityGuard />
         <ServiceWorkerRegister />
       </body>
     </html>
