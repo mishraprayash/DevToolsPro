@@ -3,7 +3,7 @@
 import * as React from 'react';
 import dynamic from 'next/dynamic';
 
-const Editor = dynamic(() => import('@monaco-editor/react'), {
+const Editor = dynamic(() => import('@/components/ui/MonacoEditor'), {
   ssr: false,
   loading: () => <div className="h-full w-full flex items-center justify-center text-text-muted text-xs font-mono">Loading editor...</div>,
 });

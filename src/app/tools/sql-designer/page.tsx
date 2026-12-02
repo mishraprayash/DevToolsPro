@@ -21,7 +21,7 @@ import {
 import '@xyflow/react/dist/style.css';
 import dynamic from 'next/dynamic';
 
-const Editor = dynamic(() => import('@monaco-editor/react'), {
+const Editor = dynamic(() => import('@/components/ui/MonacoEditor'), {
   ssr: false,
   loading: () => <div className="h-full w-full flex items-center justify-center text-text-muted text-xs font-mono">Loading editor...</div>,
 });
@@ -91,37 +91,13 @@ function FlowDesigner() {
   const isTypingRef = React.useRef(false);
   const typingTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
-  // Load from local storage
+  // Keep SQL designer schema strictly in memory; purge any legacy localStorage entry.
   React.useEffect(() => {
     try {
-      const saved = localStorage.getItem('sql-designer-state');
-      if (saved) {
-        const { savedNodes, savedEdges, savedDialect, savedFormat } = JSON.parse(saved);
-        if (savedNodes && savedNodes.length > 0) setNodes(savedNodes);
-        if (savedEdges) setEdges(savedEdges);
-        if (savedDialect) setDialect(savedDialect);
-        if (savedFormat) setExportFormat(savedFormat);
-      }
-    } catch (e) {
-      if (process.env.NODE_ENV !== 'production') console.error('Failed to load SQL designer state', e);
-    }
+      localStorage.removeItem('sql-designer-state');
+    } catch {}
     setIsLoaded(true);
   }, []);
-
-  // Save to local storage
-  React.useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem(
-        'sql-designer-state',
-        JSON.stringify({
-          savedNodes: nodes,
-          savedEdges: edges,
-          savedDialect: dialect,
-          savedFormat: exportFormat,
-        })
-      );
-    }
-  }, [nodes, edges, dialect, exportFormat, isLoaded]);
 
   const onNodesChange = React.useCallback((changes: NodeChange[]) => {
     if (changes.some((c) => c.type === 'remove')) {
