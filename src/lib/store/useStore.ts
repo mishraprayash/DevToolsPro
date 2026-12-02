@@ -113,12 +113,19 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'devtools-storage',
+      version: 2,
+      // Keep history strictly in memory for the current tab session; never persist tool inputs/outputs to localStorage.
       partialize: (state) => ({
         theme: state.theme,
         recentTools: state.recentTools,
         favorites: state.favorites,
-        history: state.history,
       }),
+      migrate: (persistedState: unknown) => {
+        if (!persistedState || typeof persistedState !== 'object') return persistedState as Partial<AppState>;
+        const { history: _dropped, ...rest } = persistedState as Partial<AppState> & { history?: unknown };
+        void _dropped;
+        return rest;
+      },
     }
   )
 );
