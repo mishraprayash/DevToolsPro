@@ -11,6 +11,15 @@ export interface Workspace<T> {
   state: T;
 }
 
+export interface UseWorkspacesOptions {
+  /**
+   * When true, workspaces stay strictly in React memory for the lifetime of the
+   * tab and are never read from or written to localStorage or IndexedDB. Any
+   * previously persisted entries for `storageKey` are purged on mount.
+   */
+  ephemeral?: boolean;
+}
+
 function deepClone<T>(v: T): T {
   try {
     if (typeof structuredClone === 'function') return structuredClone(v);
@@ -29,6 +38,7 @@ const DEFAULT_SHARE_OMIT_KEYS: readonly string[] = [
   'output', 'parsedData', 'error', 'validation',
   'splitRows', 'unifiedLines', 'diffLineIndices', 'splitRowIndices',
   'signatureStatus', 'signatureMessage',
+  'verifySecret', 'signSecret',
 ];
 
 /** Synchronously grab the raw `#share=` payload (decoding is async and happens later). */
@@ -57,7 +67,13 @@ function omitTopLevelKeys(state: unknown, keys: readonly string[]): unknown {
   return Object.fromEntries(Object.entries(state).filter(([k]) => !omit.has(k)));
 }
 
-export function useWorkspaces<T>(defaultState: T, defaultNamePrefix = 'Tab', storageKey?: string) {
+export function useWorkspaces<T>(
+  defaultState: T,
+  defaultNamePrefix = 'Tab',
+  storageKey?: string,
+  options?: UseWorkspacesOptions
+) {
+  const ephemeral = options?.ephemeral === true;
   const [mounted, setMounted] = useState(false);
 
   const createNewWorkspace = useCallback((id: string, name: string): Workspace<T> => ({
@@ -105,7 +121,17 @@ export function useWorkspaces<T>(defaultState: T, defaultNamePrefix = 'Tab', sto
       let hydratedWorkspaces = [createNewWorkspace(crypto.randomUUID(), `${defaultNamePrefix} 1`)];
       let hydratedActiveId = hydratedWorkspaces[0].id;
 
-      if (storageKey) {
+      if (storageKey && ephemeral) {
+        // Ephemeral workspaces stay strictly in memory; purge any previously persisted secrets.
+        try {
+          localStorage.removeItem(`devtools-workspaces-${storageKey}`);
+          localStorage.removeItem(`devtools-active-workspace-${storageKey}`);
+        } catch {}
+        try {
+          const { idbDelete } = await import('@/lib/storage/idbStorage');
+          await idbDelete(`devtools-workspaces-${storageKey}`);
+        } catch {}
+      } else if (storageKey) {
         try {
           const stored = localStorage.getItem(`devtools-workspaces-${storageKey}`);
           if (stored) {
@@ -151,12 +177,12 @@ export function useWorkspaces<T>(defaultState: T, defaultNamePrefix = 'Tab', sto
       }
     })();
     return () => { cancelled = true; };
-  }, [storageKey, createNewWorkspace, defaultNamePrefix, defaultState]);
+  }, [storageKey, ephemeral, createNewWorkspace, defaultNamePrefix, defaultState]);
 
   // Persist workspaces — debounced + IndexedDB fallback when localStorage quota exceeded
   const persistTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!mounted || !storageKey) return;
+    if (!mounted || !storageKey || ephemeral) return;
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(async () => {
       const payload = JSON.stringify(workspaces);
@@ -173,17 +199,17 @@ export function useWorkspaces<T>(defaultState: T, defaultNamePrefix = 'Tab', sto
       }
     }, 300);
     return () => { if (persistTimer.current) clearTimeout(persistTimer.current); };
-  }, [workspaces, mounted, storageKey]);
+  }, [workspaces, mounted, storageKey, ephemeral]);
 
   // Persist active id
   useEffect(() => {
-    if (!mounted || !storageKey) return;
+    if (!mounted || !storageKey || ephemeral) return;
     try {
       localStorage.setItem(`devtools-active-workspace-${storageKey}`, activeWorkspaceId);
     } catch {
       // ignore — active id is tiny, quota unlikely
     }
-  }, [activeWorkspaceId, mounted, storageKey]);
+  }, [activeWorkspaceId, mounted, storageKey, ephemeral]);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
 
