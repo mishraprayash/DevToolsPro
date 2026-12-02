@@ -165,10 +165,14 @@ export default function Page() {
             <div className="w-full p-8 rounded-xl bg-bg-tertiary border border-border flex items-center justify-center min-h-[140px] relative overflow-hidden group">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-10 dark:bg-[radial-gradient(#374151_1px,transparent_1px)]" />
               {previewSvg ? (
-                <div
-                  className="relative z-10 max-h-[120px] max-w-[120px] [&>svg]:w-full [&>svg]:h-auto flex items-center justify-center"
-                  dangerouslySetInnerHTML={{ __html: previewSvg }}
-                />
+                <div className="relative z-10 p-2 rounded-lg bg-white/90 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- SVG data URL isolates untrusted SVG from the DOM */}
+                  <img
+                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewSvg)}`}
+                    alt="SVG preview"
+                    className="max-h-[120px] max-w-[120px] w-auto h-auto object-contain"
+                  />
+                </div>
               ) : (
                 <span className="text-text-muted text-sm italic relative z-10">Pasted SVG preview will render here...</span>
               )}

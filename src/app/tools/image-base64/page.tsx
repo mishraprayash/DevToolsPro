@@ -229,7 +229,7 @@ export default function Page() {
               {result.success ? (
                 <>
                   <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-bg-tertiary border border-border">
-                    <div className="w-full sm:w-32 h-32 rounded-lg overflow-hidden bg-[url('https://cdn.pixabay.com/photo/2016/09/24/09/52/checkered-1691335_1280.png')] border border-border shrink-0">
+                    <div className="w-full sm:w-32 h-32 rounded-lg overflow-hidden bg-[repeating-conic-gradient(#d4d4d8_0%_25%,transparent_0%_50%)] [background-size:16px_16px] dark:bg-[repeating-conic-gradient(#3f3f46_0%_25%,transparent_0%_50%)] border border-border shrink-0">
                       {/* eslint-disable-next-line @next/next/no-img-element -- user-supplied data: URL, next/image cannot optimize it */}
                       <img src={result.dataUrl} alt="Preview" className="w-full h-full object-contain backdrop-blur-sm" />
                     </div>

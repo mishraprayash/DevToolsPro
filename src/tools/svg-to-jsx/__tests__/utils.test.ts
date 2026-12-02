@@ -29,4 +29,14 @@ describe('SVG to JSX Utilities', () => {
       expect(res.error).toContain('Could not find <svg>');
     }
   });
+
+  it('should strip script tags and inline event handlers from previewSvg', () => {
+    const svg = '<svg onload="alert(1)" stroke-width="2"><script>alert(2)</script><circle onclick="evil()" cx="12" cy="12" r="10"/></svg>';
+    const res = svgToJsx(svg);
+    expect(res.success).toBe(true);
+    expect(res.previewSvg).not.toContain('<script');
+    expect(res.previewSvg).not.toContain('onload=');
+    expect(res.previewSvg).not.toContain('onclick=');
+    expect(res.previewSvg).toContain('stroke-width="2"');
+  });
 });

@@ -67,6 +67,12 @@ export function svgToJsx(svgInput: string, options: Partial<SvgToJsxOptions> = {
       };
     }
 
+    // Capture valid SVG XML for isolated <img> preview before JSX attribute transforms,
+    // stripping <script> blocks and inline event handlers as defense-in-depth.
+    const previewSvg = cleaned
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
     // 2. Format SVG attributes to JSX equivalents
     // Replace class= with className=
     cleaned = cleaned.replace(/\bclass=/g, 'className=');
@@ -82,10 +88,6 @@ export function svgToJsx(svgInput: string, options: Partial<SvgToJsxOptions> = {
       const firstLetter = p1 + camelPart.charAt(0).toUpperCase() + camelPart.slice(1);
       return `${firstLetter}=`;
     });
-
-    // Create the visual preview SVG
-    // Keep it self-contained and clean
-    const previewSvg = cleaned;
 
     // 3. Process the opening SVG tag to handle ref and props
     const svgTagRegex = /<svg([^>]*)>/i;
