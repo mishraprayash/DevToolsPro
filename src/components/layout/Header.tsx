@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Sun, Moon, Menu, X, Command, MessageSquare, Keyboard, ChevronDown, Home, LayoutGrid, ArrowRight } from 'lucide-react';
 import { useAppStore } from '@/lib/store/useStore';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { GithubIcon } from '@/components/ui/GithubIcon';
 import { tools, categories, categorySlug, type ToolCategory } from '@/tools/registry';
 import { useFullscreenOverlay } from '@/lib/hooks/useFullscreenOverlay';
@@ -82,9 +83,7 @@ export function Header() {
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-6">
               <Link href="/" className="flex items-center gap-2.5 group">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent-secondary flex items-center justify-center shadow-sm shadow-accent/20">
-                  <span className="text-bg-primary font-bold text-sm">D</span>
-                </div>
+                <BrandLogo />
                 <span className="font-outfit font-semibold text-base text-text-primary group-hover:text-accent transition-colors">
                   DevTools Pro
                 </span>
