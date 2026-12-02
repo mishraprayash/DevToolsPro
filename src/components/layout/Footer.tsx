@@ -3,6 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useAppStore } from '@/lib/store/useStore';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { GithubIcon } from '@/components/ui/GithubIcon';
 import { InstallAppButton } from '@/components/layout/InstallAppButton';
 import { tools, toolsMap, type ToolCategory } from '@/tools/registry';
@@ -29,9 +30,7 @@ export function Footer() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent-secondary flex items-center justify-center shadow-sm shadow-accent/20">
-                <span className="text-bg-primary font-bold text-sm">D</span>
-              </div>
+              <BrandLogo />
               <span className="font-outfit font-semibold text-base text-text-primary">DevTools Pro</span>
             </Link>
             <p className="mt-3 text-xs text-text-secondary leading-relaxed max-w-xs">
