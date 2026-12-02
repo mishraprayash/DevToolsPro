@@ -4,6 +4,7 @@ import { toast } from '@/components/ui/Toast';
 import { readToolHandoff, clearToolHandoff, prefillFromSearch, scheduleStripPrefillParam } from '@/lib/utils/toolHandoff';
 import { normalizeTabName, nextTabName } from '@/lib/utils/workspaceNames';
 import { encodeShareState, decodeShareState } from '@/lib/utils/shareCodec';
+import { INACTIVITY_CLEAR_EVENT } from '@/lib/utils/inactivity';
 
 export interface Workspace<T> {
   id: string;
@@ -13,9 +14,9 @@ export interface Workspace<T> {
 
 export interface UseWorkspacesOptions {
   /**
-   * When true, workspaces stay strictly in React memory for the lifetime of the
-   * tab and are never read from or written to localStorage or IndexedDB. Any
-   * previously persisted entries for `storageKey` are purged on mount.
+   * When true (default), workspaces stay strictly in React memory for the
+   * lifetime of the tab and are never read from or written to localStorage or
+   * IndexedDB. Any previously persisted entries for `storageKey` are purged on mount.
    */
   ephemeral?: boolean;
 }
@@ -73,7 +74,7 @@ export function useWorkspaces<T>(
   storageKey?: string,
   options?: UseWorkspacesOptions
 ) {
-  const ephemeral = options?.ephemeral === true;
+  const ephemeral = options?.ephemeral ?? true;
   const [mounted, setMounted] = useState(false);
 
   const createNewWorkspace = useCallback((id: string, name: string): Workspace<T> => ({
@@ -178,6 +179,17 @@ export function useWorkspaces<T>(
     })();
     return () => { cancelled = true; };
   }, [storageKey, ephemeral, createNewWorkspace, defaultNamePrefix, defaultState]);
+
+  // Reset in-memory workspaces when the 1-hour inactivity timeout fires
+  useEffect(() => {
+    const handleInactivityClear = () => {
+      const freshId = crypto.randomUUID();
+      setWorkspaces([createNewWorkspace(freshId, `${defaultNamePrefix} 1`)]);
+      setActiveWorkspaceId(freshId);
+    };
+    window.addEventListener(INACTIVITY_CLEAR_EVENT, handleInactivityClear);
+    return () => window.removeEventListener(INACTIVITY_CLEAR_EVENT, handleInactivityClear);
+  }, [createNewWorkspace, defaultNamePrefix]);
 
   // Persist workspaces — debounced + IndexedDB fallback when localStorage quota exceeded
   const persistTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
