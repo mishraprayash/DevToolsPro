@@ -67,5 +67,12 @@ export function isHeavyTaskName(name: unknown): name is HeavyTaskName {
 }
 
 export function runHeavyTask<K extends HeavyTaskName>(task: K, req: HeavyTaskRequest<K>): HeavyTaskResult<K> {
-  return handlers[task](req);
+  if (!isHeavyTaskName(task)) {
+    throw new Error('Unknown background task');
+  }
+  const handler = handlers[task];
+  if (typeof handler !== 'function') {
+    throw new Error('Invalid background task handler');
+  }
+  return handler(req as never) as HeavyTaskResult<K>;
 }
