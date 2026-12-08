@@ -85,7 +85,7 @@ export default function Page() {
     renameWorkspace,
     updateActiveWorkspace,
     copyShareLink
-  } = useWorkspaces<EncoderState>(defaultState, 'Encoder', 'encoder', { ephemeral: true });
+  } = useWorkspaces<EncoderState>(defaultState, 'Encoder', 'encoder');
 
   const { state } = activeWorkspace;
   const router = useRouter();

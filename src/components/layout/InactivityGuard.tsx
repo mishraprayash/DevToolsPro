@@ -9,6 +9,10 @@ import {
   clearHandoffSessionStorage,
   createInactivityMonitor,
 } from '@/lib/utils/inactivity';
+import {
+  clearWorkspaceSessionStorage,
+  purgeLegacyWorkspaceLocalStorage,
+} from '@/lib/storage/workspaceSession';
 
 const ACTIVITY_EVENTS: readonly (keyof WindowEventMap)[] = [
   'pointerdown',
@@ -20,9 +24,13 @@ const ACTIVITY_EVENTS: readonly (keyof WindowEventMap)[] = [
 
 export function InactivityGuard() {
   React.useEffect(() => {
+    // Purge any workspace data written to localStorage by older versions.
+    purgeLegacyWorkspaceLocalStorage();
+
     const handleTimeout = () => {
       useAppStore.getState().clearAllHistory();
       clearHandoffSessionStorage();
+      clearWorkspaceSessionStorage();
       window.dispatchEvent(new CustomEvent(INACTIVITY_CLEAR_EVENT));
       toast({
         type: 'info',

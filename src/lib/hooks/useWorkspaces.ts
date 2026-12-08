@@ -5,6 +5,14 @@ import { readToolHandoff, clearToolHandoff, prefillFromSearch, scheduleStripPref
 import { normalizeTabName, nextTabName } from '@/lib/utils/workspaceNames';
 import { encodeShareState, decodeShareState } from '@/lib/utils/shareCodec';
 import { INACTIVITY_CLEAR_EVENT } from '@/lib/utils/inactivity';
+import {
+  readSessionWorkspaces,
+  writeSessionWorkspaces,
+  readSessionActiveWorkspace,
+  writeSessionActiveWorkspace,
+  purgeLegacyWorkspaceLocalStorage,
+  purgeLegacyWorkspaceIndexedDb,
+} from '@/lib/storage/workspaceSession';
 
 export interface Workspace<T> {
   id: string;
@@ -14,11 +22,13 @@ export interface Workspace<T> {
 
 export interface UseWorkspacesOptions {
   /**
-   * When true (default), workspaces stay strictly in React memory for the
-   * lifetime of the tab and are never read from or written to localStorage or
-   * IndexedDB. Any previously persisted entries for `storageKey` are purged on mount.
+   * Where workspace state is kept:
+   * - 'session' (default): sessionStorage, so inputs survive in-tab navigation
+   *   and reloads but are discarded when the tab closes. A module-level memory
+   *   cache also covers remounts when sessionStorage is unavailable or full.
+   * - 'memory': React state only; state is lost when the tool page unmounts.
    */
-  ephemeral?: boolean;
+  persistence?: 'session' | 'memory';
 }
 
 function deepClone<T>(v: T): T {
@@ -74,7 +84,8 @@ export function useWorkspaces<T>(
   storageKey?: string,
   options?: UseWorkspacesOptions
 ) {
-  const ephemeral = options?.ephemeral ?? true;
+  const persistence = options?.persistence ?? 'session';
+  const persistToSession = persistence === 'session';
   const [mounted, setMounted] = useState(false);
 
   const createNewWorkspace = useCallback((id: string, name: string): Workspace<T> => ({
@@ -89,7 +100,7 @@ export function useWorkspaces<T>(
 
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>('default-ssr-id');
 
-  // Hydrate from localStorage and URL Hash once on client (with IndexedDB fallback)
+  // Hydrate from tab-scoped session storage and URL Hash once on client
   useEffect(() => {
     let cancelled = false;
     // Incoming state (a #share= link or a cross-tool handoff) is read synchronously and
@@ -122,42 +133,23 @@ export function useWorkspaces<T>(
       let hydratedWorkspaces = [createNewWorkspace(crypto.randomUUID(), `${defaultNamePrefix} 1`)];
       let hydratedActiveId = hydratedWorkspaces[0].id;
 
-      if (storageKey && ephemeral) {
-        // Ephemeral workspaces stay strictly in memory; purge any previously persisted secrets.
-        try {
-          localStorage.removeItem(`devtools-workspaces-${storageKey}`);
-          localStorage.removeItem(`devtools-active-workspace-${storageKey}`);
-        } catch {}
-        try {
-          const { idbDelete } = await import('@/lib/storage/idbStorage');
-          await idbDelete(`devtools-workspaces-${storageKey}`);
-        } catch {}
-      } else if (storageKey) {
-        try {
-          const stored = localStorage.getItem(`devtools-workspaces-${storageKey}`);
-          if (stored) {
-            const parsed = JSON.parse(stored);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              hydratedWorkspaces = parsed;
-              hydratedActiveId = parsed[0].id;
-            }
-          } else {
-            // Fallback: try IndexedDB if localStorage was empty (quota-fallback path)
-            try {
-              const { idbGet } = await import('@/lib/storage/idbStorage');
-              const idbData = await idbGet<Workspace<T>[]>(`devtools-workspaces-${storageKey}`);
-              if (Array.isArray(idbData) && idbData.length > 0) {
-                hydratedWorkspaces = idbData;
-                hydratedActiveId = idbData[0].id;
-              }
-            } catch {}
+      if (storageKey) {
+        // Secrets must never outlive the tab in localStorage/IndexedDB: drop
+        // copies written by older versions before reading tab-scoped state.
+        purgeLegacyWorkspaceLocalStorage(storageKey);
+        void purgeLegacyWorkspaceIndexedDb(storageKey);
+
+        if (persistToSession) {
+          const stored = readSessionWorkspaces<T>(storageKey);
+          if (stored && stored.length > 0) {
+            hydratedWorkspaces = stored;
+            hydratedActiveId = stored[0].id;
           }
-          const storedActive = localStorage.getItem(`devtools-active-workspace-${storageKey}`);
-          if (storedActive && hydratedWorkspaces.find(w => w.id === storedActive)) {
+
+          const storedActive = readSessionActiveWorkspace(storageKey);
+          if (storedActive && hydratedWorkspaces.some((w) => w.id === storedActive)) {
             hydratedActiveId = storedActive;
           }
-        } catch (e) {
-          if (process.env.NODE_ENV !== 'production') console.warn(`Failed to parse workspaces for ${storageKey}`, e);
         }
       }
 
@@ -178,7 +170,7 @@ export function useWorkspaces<T>(
       }
     })();
     return () => { cancelled = true; };
-  }, [storageKey, ephemeral, createNewWorkspace, defaultNamePrefix, defaultState]);
+  }, [storageKey, persistToSession, createNewWorkspace, defaultNamePrefix, defaultState]);
 
   // Reset in-memory workspaces when the 1-hour inactivity timeout fires
   useEffect(() => {
@@ -191,37 +183,52 @@ export function useWorkspaces<T>(
     return () => window.removeEventListener(INACTIVITY_CLEAR_EVENT, handleInactivityClear);
   }, [createNewWorkspace, defaultNamePrefix]);
 
-  // Persist workspaces — debounced + IndexedDB fallback when localStorage quota exceeded
+  // Keep the latest snapshot in a ref so it can be flushed on unmount/navigation.
+  const latestSnapshot = React.useRef({ workspaces, activeWorkspaceId });
+  const hydratedRef = React.useRef(false);
   const persistTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (!mounted || !storageKey || ephemeral) return;
-    if (persistTimer.current) clearTimeout(persistTimer.current);
-    persistTimer.current = setTimeout(async () => {
-      const payload = JSON.stringify(workspaces);
-      try {
-        localStorage.setItem(`devtools-workspaces-${storageKey}`, payload);
-      } catch (e) {
-        if (process.env.NODE_ENV !== 'production') console.warn(`Failed to save workspaces for ${storageKey}. Trying IndexedDB fallback.`, e);
-        try {
-          const { idbSet } = await import('@/lib/storage/idbStorage');
-          await idbSet(`devtools-workspaces-${storageKey}`, workspaces);
-        } catch (err) {
-          if (process.env.NODE_ENV !== 'production') console.warn('IndexedDB fallback also failed', err);
-        }
-      }
-    }, 300);
-    return () => { if (persistTimer.current) clearTimeout(persistTimer.current); };
-  }, [workspaces, mounted, storageKey, ephemeral]);
 
-  // Persist active id
   useEffect(() => {
-    if (!mounted || !storageKey || ephemeral) return;
-    try {
-      localStorage.setItem(`devtools-active-workspace-${storageKey}`, activeWorkspaceId);
-    } catch {
-      // ignore — active id is tiny, quota unlikely
-    }
-  }, [activeWorkspaceId, mounted, storageKey, ephemeral]);
+    latestSnapshot.current = { workspaces, activeWorkspaceId };
+  }, [workspaces, activeWorkspaceId]);
+
+  const persistSnapshot = React.useCallback(() => {
+    if (!storageKey || !persistToSession) return;
+    const snapshot = latestSnapshot.current;
+    writeSessionWorkspaces(storageKey, snapshot.workspaces);
+    writeSessionActiveWorkspace(storageKey, snapshot.activeWorkspaceId);
+  }, [storageKey, persistToSession]);
+
+  // Persist tab-scoped workspaces after a short debounce (sessionStorage is synchronous).
+  useEffect(() => {
+    if (!mounted || !storageKey || !persistToSession) return;
+    hydratedRef.current = true;
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    persistTimer.current = setTimeout(() => {
+      persistTimer.current = null;
+      persistSnapshot();
+    }, 300);
+    return () => {
+      if (persistTimer.current) {
+        clearTimeout(persistTimer.current);
+        persistTimer.current = null;
+      }
+    };
+  }, [workspaces, activeWorkspaceId, mounted, storageKey, persistToSession, persistSnapshot]);
+
+  // Flush immediately when the tool unmounts (SPA navigation) or the tab is hidden,
+  // so edits made inside the debounce window are not lost.
+  useEffect(() => {
+    if (!storageKey || !persistToSession) return;
+    const flush = () => {
+      if (hydratedRef.current) persistSnapshot();
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [storageKey, persistToSession, persistSnapshot]);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
 
