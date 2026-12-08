@@ -47,20 +47,20 @@ const DOCUMENT_404 = /Failed to load resource: the server responded with a statu
 const tabList = (page: Page) => page.getByRole('tablist', { name: 'Workspace tabs' });
 
 /**
- * useWorkspaces hydrates asynchronously (localStorage, then an IndexedDB fallback)
- * and replaces the SSR placeholder tab when done; tab actions taken before that
- * are overwritten. The active-tab key is written only once hydration has finished.
+ * useWorkspaces hydrates asynchronously from sessionStorage and replaces the SSR
+ * placeholder tab when done; tab actions taken before that are overwritten. The
+ * active-tab key is written only once hydration has finished.
  */
 async function waitForWorkspaces(page: Page, storageKey: string) {
   await expect
-    .poll(() => page.evaluate((k) => localStorage.getItem(`devtools-active-workspace-${k}`), storageKey))
+    .poll(() => page.evaluate((k) => sessionStorage.getItem(`devtools-session-active-workspace-${k}`), storageKey))
     .not.toBeNull();
 }
 
-/** Waits until a tool's workspace tabs have been persisted to localStorage (300ms debounce). */
+/** Waits until a tool's workspace tabs have been persisted to sessionStorage (300ms debounce). */
 async function waitForPersisted(page: Page, storageKey: string, predicate: string) {
   await expect
-    .poll(() => page.evaluate((k) => localStorage.getItem(`devtools-workspaces-${k}`) ?? '', storageKey))
+    .poll(() => page.evaluate((k) => sessionStorage.getItem(`devtools-session-workspaces-${k}`) ?? '', storageKey))
     .toContain(predicate);
 }
 
@@ -184,6 +184,31 @@ test.describe('flows', () => {
     await expect(page.getByPlaceholder('Search keys or values...').locator('xpath=../..')).toContainText('"handoff": "works"');
   });
 
+  test('tool state survives in-tab navigation and stays out of localStorage', async ({ page }) => {
+    const payload = { secret: 'tab-scoped-value-42' };
+    const encoded = Buffer.from(JSON.stringify(payload)).toString('base64');
+
+    await page.goto('/tools/encoder');
+    await waitForWorkspaces(page, 'encoder');
+    await page.getByRole('button', { name: 'Decode', exact: true }).click();
+    await page.getByPlaceholder('Type values here...').fill(encoded);
+    await page.getByRole('button', { name: 'Open in JSON Tool' }).click();
+    await expect(page).toHaveURL(/\/tools\/json$/);
+
+    // Browser Back is a client-side navigation: the encoder unmounts and remounts.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/tools\/encoder$/);
+    await waitForWorkspaces(page, 'encoder');
+    await expect(page.getByPlaceholder('Type values here...')).toHaveValue(encoded);
+
+    const legacyKeys = await page.evaluate(() =>
+      Object.keys(localStorage).filter(
+        (key) => key.startsWith('devtools-workspaces-') || key.startsWith('devtools-active-workspace-'),
+      ),
+    );
+    expect(legacyKeys).toEqual([]);
+  });
+
   test('workspace tab: add and rename persists after reload', async ({ page }) => {
     await page.goto('/tools/json');
     await waitForWorkspaces(page, 'json');
@@ -209,7 +234,7 @@ test.describe('flows', () => {
     await expect(tabList(page).getByRole('tab', { selected: true })).toContainText('My Renamed Tab');
   });
 
-  test('share link round-trip opens a new tab and keeps existing tabs', async ({ page, context }) => {
+  test('share link round-trip opens the shared state in a new tab', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const sharedInput = '{"shared":"payload-123"}';
 
@@ -227,13 +252,13 @@ test.describe('flows', () => {
     const link = await page.evaluate(() => navigator.clipboard.readText());
     expect(link).toMatch(/\/tools\/json#share=/);
 
-    // Open the link in a second page of the same browser profile (shares localStorage)
+    // Open the link in a second tab: sessionStorage is per-tab, so it starts with
+    // only its own default tab plus the shared tab from the URL hash.
     const other = await context.newPage();
     await other.goto(link);
     const otherTabs = tabList(other).getByRole('tab');
-    await expect(otherTabs).toHaveCount(3);
+    await expect(otherTabs).toHaveCount(2);
     await expect(otherTabs.nth(0)).toContainText('JSON 1');
-    await expect(otherTabs.nth(1)).toContainText('JSON 2');
     await expect(tabList(other).getByRole('tab', { selected: true })).toContainText('Shared Tab');
     await expect(other.locator('textarea').first()).toHaveValue(sharedInput);
     // Hash is cleared so a reload doesn't re-import the share

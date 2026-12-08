@@ -328,7 +328,7 @@ export default function Page() {
     renameWorkspace,
     updateActiveWorkspace,
     copyShareLink
-  } = useWorkspaces<JwtState>(defaultState, 'JWT', 'jwt', { ephemeral: true });
+  } = useWorkspaces<JwtState>(defaultState, 'JWT', 'jwt');
 
   const { state } = activeWorkspace;
   const { isDragging, dropProps } = useTextFileDrop((text) => updateActiveWorkspace({ input: text.trim(), activeExample: -1 }));
