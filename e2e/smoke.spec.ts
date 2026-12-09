@@ -11,12 +11,7 @@ const BENIGN_CONSOLE_ERRORS: RegExp[] = [];
  * Tool pages with a known, real app bug. The test still asserts correct
  * behaviour but is marked fixme until the bug is fixed.
  */
-const KNOWN_BROKEN_TOOLS: Record<string, string> = {
-  // The default example injects the Tailwind CDN and Font Awesome from cdnjs, which the app
-  // CSP (script-src/style-src 'self') blocks. The preview renders unstyled and logs CSP
-  // errors. Tracked separately; remove this entry once the preview stops depending on CDNs.
-  'html-preview': 'CSP blocks the CDN script/stylesheet injected by the preview options',
-};
+const KNOWN_BROKEN_TOOLS: Record<string, string> = {};
 
 type Fixtures = {
   /** Allow a console error matching `re` in the current test only. */
@@ -150,6 +145,28 @@ test.describe('flows', () => {
     await expect(input).toBeFocused();
     await page.keyboard.type('*/15 9-17 * * MON-FRI');
     await expect(page.getByRole('list', { name: 'Suggested tools' })).toContainText('Cron');
+  });
+
+  test('HTML preview styles its sandbox with self-hosted Tailwind and icons under CSP', async ({ page }) => {
+    await page.goto('/tools/html-preview');
+    const frame = page.frameLocator('iframe[title="Sandboxed Web preview"]');
+
+    // The self-hosted Tailwind browser build compiles the example's utility classes in place.
+    await expect
+      .poll(
+        () => frame.locator('button.bg-indigo-600').evaluate((el) => getComputedStyle(el).backgroundColor),
+        { timeout: 15_000 }
+      )
+      .not.toBe('rgba(0, 0, 0, 0)');
+
+    // Font Awesome turns .fa-solid elements into glyphs via ::before; a failed or
+    // CSP-blocked stylesheet leaves them with no content.
+    const glyph = await frame
+      .locator('i.fa-solid')
+      .last()
+      .evaluate((el) => getComputedStyle(el, '::before').content);
+    expect(glyph).not.toBe('none');
+    expect(glyph).not.toBe('normal');
   });
 
   test('CSV ↔ JSON: switching direction carries the result over instead of erroring', async ({ page }) => {

@@ -9,8 +9,15 @@ describe('HTML Preview Utilities', () => {
   it('should wrap HTML content in document boilerplates', () => {
     const wrapped = wrapHtmlDocument('<h1>Hello World</h1>', { tailwind: true, bootstrap: false, fontawesome: false });
     expect(wrapped).toContain('<!DOCTYPE html>');
-    expect(wrapped).toContain('tailwindcss.com');
+    expect(wrapped).toContain('/vendor/tailwind-browser.js');
     expect(wrapped).toContain('<h1>Hello World</h1>');
+  });
+
+  it('injects only same-origin framework assets so the app CSP keeps blocking third parties', () => {
+    const wrapped = wrapHtmlDocument('<h1>x</h1>', { tailwind: true, bootstrap: true, fontawesome: true });
+    expect(wrapped).toContain('/vendor/bootstrap.min.css');
+    expect(wrapped).toContain('/vendor/fontawesome/css/all.min.css');
+    expect(wrapped).not.toMatch(/https?:\/\//);
   });
 
   it('should format HTML string with proper indents', () => {
