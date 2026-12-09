@@ -25,7 +25,7 @@ jobs:
       # release PR was just merged, creates the vX.Y.Z tag plus GitHub Release.
       # Vercel deploys that same commit to production, so every release maps to
       # a production deployment and the app footer shows the released version.
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
