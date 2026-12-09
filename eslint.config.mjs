@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "blob-report/**",
+    // Vitest coverage report
+    "coverage/**",
     // Self-hosted Monaco Editor minified assets
     "public/monaco/**",
   ]),

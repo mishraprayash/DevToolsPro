@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# release-please needs to push the release commit/tag and open the release PR.
+permissions:
+  contents: write
+  pull-requests: write
+
+# Releases are ordered: never run two at once, never cancel a half-finished run.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Update release PR / publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # On each push to main this either opens/updates the release PR or, when a
+      # release PR was just merged, creates the vX.Y.Z tag plus GitHub Release.
+      # Vercel deploys that same commit to production, so every release maps to
+      # a production deployment and the app footer shows the released version.
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

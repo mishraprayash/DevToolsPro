@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import pkg from "./package.json";
 
 // The service worker and its generated precache list must never be served from
 // the HTTP cache, or browsers would keep running a stale worker after deploys.
@@ -30,6 +31,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  env: {
+    // Bumped by release-please on every release; shown in the footer.
+    NEXT_PUBLIC_APP_VERSION: pkg.version,
+  },
   serverExternalPackages: ['curlconverter', 'tree-sitter-bash', 'web-tree-sitter'],
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],

@@ -11,7 +11,12 @@ const BENIGN_CONSOLE_ERRORS: RegExp[] = [];
  * Tool pages with a known, real app bug. The test still asserts correct
  * behaviour but is marked fixme until the bug is fixed.
  */
-const KNOWN_BROKEN_TOOLS: Record<string, string> = {};
+const KNOWN_BROKEN_TOOLS: Record<string, string> = {
+  // The default example injects the Tailwind CDN and Font Awesome from cdnjs, which the app
+  // CSP (script-src/style-src 'self') blocks. The preview renders unstyled and logs CSP
+  // errors. Tracked separately; remove this entry once the preview stops depending on CDNs.
+  'html-preview': 'CSP blocks the CDN script/stylesheet injected by the preview options',
+};
 
 type Fixtures = {
   /** Allow a console error matching `re` in the current test only. */

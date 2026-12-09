@@ -38,3 +38,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - **E2E Smoke Tests (Playwright)**: `npm run test:e2e` (or `npm run test:e2e:ui`) — specs in `e2e/`, config in `playwright.config.ts`. Builds and serves production on port 3100 (reuses a running server locally). First time: `npx playwright install chromium`.
 
 > **Note**: Vitest (unit) and Playwright (e2e) are the only test runners; do not add others. Vitest excludes `e2e/`. Every tool in `src/tools/registry.ts` is smoke-tested automatically (loads, `<h1>`, no console/page errors, valid breadcrumb category link), so a new tool needs no e2e changes unless it has a key flow worth covering.
+
+## CI/CD, Releases & Commit Style
+
+- **CI gate**: `.github/workflows/ci.yml` runs on every PR and push to `main` — `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm test -- --coverage`, `npm run build`, then the Playwright smoke suite. Both jobs are required checks, so a red pipeline blocks the merge and therefore the Vercel production deploy.
+- **Deployment**: Vercel GitHub App — Preview per PR, Production on every push to `main`. Do not commit `.vercel` or environment secrets; the feedback integration is optional at build time.
+- **Releases**: `release-please` (`release-please-config.json` + `.release-please-manifest.json`) maintains a release PR that bumps `package.json` and `CHANGELOG.md`; merging it tags `vX.Y.Z` and publishes a GitHub Release. Never bump the version or tag by hand.
+- **Commit messages are the changelog input.** Use Conventional Commits: `feat:`, `fix:`, `perf:`, `security:`, `refactor:`, `chore:`, `ci:`, `docs:`, `test:`, `build:`, with `!` or a `BREAKING CHANGE:` footer for breaking changes. Types other than feat/fix/perf/security are hidden from release notes.
+- **Package manager**: npm only (`package-lock.json` is the single lockfile). Do not add `pnpm-lock.yaml`, `yarn.lock` or a `packageManager` field without migrating the workflows and docs too.
+

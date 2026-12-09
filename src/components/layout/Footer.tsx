@@ -57,6 +57,7 @@ export function Footer() {
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-[11px] text-text-muted">
             © {new Date().getFullYear()} DevTools Pro. All rights reserved.
+            <span className="ml-2 text-text-muted/70">v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
           </p>
           <div className="flex items-center gap-4">
             <InstallAppButton />
