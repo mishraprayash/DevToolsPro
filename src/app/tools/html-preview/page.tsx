@@ -157,7 +157,7 @@ export default function Page() {
 
   useToolPrefill('html-preview', ({ input }) => { setInput(input); setActiveExample(-1); setLogs([]); });
 
-  // Build document with console injection + CDN injections
+  // Build document with console injection + self-hosted framework injections
   const srcdoc = React.useMemo(() => {
     const options = {
       tailwind: injectTailwind,
@@ -225,7 +225,7 @@ export default function Page() {
   return (
     <ToolLayout 
       name="HTML Live Sandbox & Previewer" 
-      description="Write HTML structure and styles with real-time responsive frames, custom CDN injections, and sandboxed developer console logging" 
+      description="Write HTML structure and styles with real-time responsive frames, self-hosted framework injections, and sandboxed developer console logging"
       category="Formatting"
     >
       <ExamplePills examples={examples} activeIndex={activeExample} onSelect={applyExample} />
@@ -269,7 +269,7 @@ export default function Page() {
           <TextFileDropOverlay show={isDragging} />
           </div>
 
-          {/* CDNs Libraries Injection Options */}
+          {/* Self-hosted framework injection options */}
           <div className="p-4 rounded-xl border border-border bg-bg-secondary space-y-3.5 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary font-outfit border-b border-border pb-2.5">
               <Settings className="h-4 w-4 text-accent" />
@@ -284,7 +284,7 @@ export default function Page() {
                   onChange={(e) => { setInjectTailwind(e.target.checked); if (e.target.checked) setInjectBootstrap(false); }}
                   className="w-4 h-4 rounded border-border text-accent focus:ring-accent bg-bg-tertiary cursor-pointer transition-all" 
                 />
-                <span>Tailwind CSS CDN</span>
+                <span>Tailwind CSS</span>
               </label>
 
               <label className="flex items-center gap-2.5 text-sm text-text-secondary cursor-pointer">
