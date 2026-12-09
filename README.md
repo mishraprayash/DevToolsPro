@@ -125,6 +125,14 @@ Versions follow [semver](https://semver.org/) with [release-please](https://gith
    that tag. The footer shows the live version (`NEXT_PUBLIC_APP_VERSION`, injected from
    `package.json` in `next.config.ts`).
 
+The release PR is authored by the Actions bot, and GitHub holds bot-authored workflow runs as
+`action_required` until someone clicks **Approve and run workflows** on the run. That is the only
+manual gate in the release flow (no PAT is stored); approve it, let CI go green, then merge. CI on
+plain pushes to `main` is not affected, and Dependabot PRs run their checks on their own.
+
+`v0.1.0` is a retroactive baseline release for the commit where automation started; `v0.1.1` was the
+first release cut by release-please.
+
 Commit messages drive the changelog: `feat:` → minor, `fix:`/`perf:`/`security:` → patch,
 `feat!:`/`BREAKING CHANGE:` → minor while on `0.x`. Types such as `chore`, `ci`, `docs`, `test` and
 `refactor` are intentionally hidden from the changelog, which keeps Dependabot noise out of releases.
