@@ -13,9 +13,10 @@ export interface ValidationResult {
   line?: number;
 }
 
-// Dynamically import yaml to avoid blocking initial load
+// Dynamically import yaml to avoid blocking initial load.
+// js-yaml v5 has no default export (ESM-first), so use the module namespace.
 async function getYaml() {
-  return (await import('js-yaml')).default;
+  return import('js-yaml');
 }
 
 export async function validateYaml(input: string): Promise<ValidationResult> {

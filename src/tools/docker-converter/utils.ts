@@ -156,7 +156,8 @@ export function dockerRunToCompose(runCommand: string): { success: true; data: s
 
 export async function dockerComposeToRun(composeYaml: string): Promise<{ success: true; data: string } | { success: false; error: string }> {
   try {
-    const yaml = (await import('js-yaml')).default;
+    // js-yaml v5 has no default export (ESM-first), so use the module namespace.
+    const yaml = await import('js-yaml');
     const parsed = yaml.load(composeYaml) as unknown as { services?: Record<string, ComposeService> };
 
     if (!parsed || !parsed.services) {
