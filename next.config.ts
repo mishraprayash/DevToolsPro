@@ -50,6 +50,12 @@ const nextConfig: NextConfig = {
         headers: [...noCacheHeaders, { key: 'Service-Worker-Allowed', value: '/' }],
       },
       { source: '/sw-precache.js', headers: noCacheHeaders },
+      {
+        // Self-hosted preview frameworks are loaded by the HTML sandbox, which has an
+        // opaque origin (sandbox="allow-scripts"), so its font requests are cross-origin.
+        source: '/vendor/:path*',
+        headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }],
+      },
     ];
   },
 };

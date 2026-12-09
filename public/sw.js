@@ -39,6 +39,15 @@ const EXTRA_ASSETS = [
   '/icons/icon-512.png',
   '/icons/icon-maskable-192.png',
   '/icons/icon-maskable-512.png',
+  // Self-hosted frameworks for the HTML Live Sandbox (scripts/copy-vendor.mjs), so a
+  // preview with Tailwind/Bootstrap/Font Awesome works offline on the first visit.
+  '/vendor/tailwind-browser.js',
+  '/vendor/bootstrap.min.css',
+  '/vendor/fontawesome/css/all.min.css',
+  '/vendor/fontawesome/webfonts/fa-solid-900.woff2',
+  '/vendor/fontawesome/webfonts/fa-regular-400.woff2',
+  '/vendor/fontawesome/webfonts/fa-brands-400.woff2',
+  '/vendor/fontawesome/webfonts/fa-v4compatibility.woff2',
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────

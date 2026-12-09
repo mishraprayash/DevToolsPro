@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     // Self-hosted Monaco Editor minified assets
     "public/monaco/**",
+    // Self-hosted preview framework assets (scripts/copy-vendor.mjs)
+    "public/vendor/**",
   ]),
   // The codebase intentionally uses synchronous setState inside effects for
   // debounced input sync, selection reset, and secondary-output propagation

@@ -13,13 +13,15 @@ export function wrapHtmlDocument(
 ): string {
   let headInjections = '<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">';
   if (options.tailwind) {
-    headInjections += '\n  <script src="https://cdn.tailwindcss.com"></script>';
+    // Self-hosted browser build (scripts/copy-vendor.mjs) so the sandbox works
+    // offline and under the app CSP, which forbids third-party script origins.
+    headInjections += '\n  <script src="/vendor/tailwind-browser.js"></script>';
   }
   if (options.bootstrap) {
-    headInjections += '\n  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">';
+    headInjections += '\n  <link rel="stylesheet" href="/vendor/bootstrap.min.css">';
   }
   if (options.fontawesome) {
-    headInjections += '\n  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">';
+    headInjections += '\n  <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">';
   }
   
   const trimmed = content.trim();
